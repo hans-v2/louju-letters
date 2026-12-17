@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Louju letters</title>
+    <style>
+        /* Originele, warme pastelstijl zonder externe lettertypes of afhankelijkheden */
+        :root {
+            --font-play: 'Trebuchet MS', 'Arial Rounded MT Bold', 'Comic Sans MS', system-ui, -apple-system, sans-serif;
+            --ink: #47362b;
+            --ink-soft: #6f5c4e;
+            --white: #ffffff;
+            --tray-top: #e3a76a;
+            --tray-bottom: #c88647;
+            --tray-edge: #8f5726;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-family: var(--font-play);
+            color: var(--ink);
+            background: linear-gradient(180deg, #9be2ff 0%, #e4f8ff 56%, #b8ef9f 56%, #8fda72 100%);
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Achtergrondthema's per scherm */
+        body.theme-home {
+            background: linear-gradient(180deg, #9ee2ff 0%, #e8f9ff 58%, #bef0a4 58%, #91dc74 100%);
+        }
+        body.theme-puzzle {
+            background: linear-gradient(180deg, #a3e4ff 0%, #e4f7ff 56%, #b5ed9b 56%, #8ad56e 100%);
+        }
+        body.theme-picture {
+            background: linear-gradient(180deg, #5cc7ed 0%, #34a8de 52%, #1d7fb8 100%);
+        }
+        body.theme-bubbles {
+            background: linear-gradient(180deg, #8ee0ff 0%, #dcf5ff 64%, #bff0a5 64%, #96df77 100%);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Confetti canvas */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Decoratieve achtergrondlaag */
+        #decorLayer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        /* Bovenbalk tijdens spellen */
+        #topBar {
+            position: relative;
+            z-index: 20;
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 14px 16px 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        /* Voortgangsbalk + sterren */
+        .status-cluster {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            max-width: 340px;
+        }
+
+        .stars-pill {
+            background: rgba(255, 255, 255, 0.94);
+            border: 4px solid #ffffff;
+            border-radius: 9999px;
+            padding: 6px 16px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .score-text {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-left: 4px;
+        }
+
+        .progress-track {
+            width: 100%;
+            max-width: 220px;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 2px solid #ffffff;
+            border-radius: 9999px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #ffd15c 0%, #5cd65c 100%);
+            transition: width 0.35s ease;
+        }
+
+        /* Hoofdcontainer */
+        main {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            width: 100%;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 10px 16px 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Vrolijke ronde knoppen (>= 48px aanraakvlak) */
+        .btn-pill {
+            min-height: 48px;
+            min-width: 48px;
+            border-radius: 9999px;
+            border: 3px solid #ffffff;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.16), 0 10px 18px rgba(0, 0, 0, 0.12), inset 0 4px 0 rgba(255, 255, 255, 0.45);
+            cursor: pointer;
+            font-family: var(--font-play);
+            font-weight: 800;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .btn-pill:hover { transform: translateY(-2px) scale(1.03); }
+        .btn-pill:active {
+            transform: translateY(4px) scale(0.97);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-round {
+            width: 56px;
+            height: 56px;
+            padding: 0;
+            flex-shrink: 0;
+        }
+        .btn-round-md {
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .bg-green { background: linear-gradient(180deg, #74ea82 0%, #3bb34b 100%); }
+        .bg-orange { background: linear-gradient(180deg, #ffd464 0%, #f59e0b 100%); }
+        .bg-blue { background: linear-gradient(180deg, #56c7f9 0%, #0288d1 100%); }
+        .bg-pink { background: linear-gradient(180deg, #ff96b7 0%, #ec407a 100%); }
+        .bg-gray { background: linear-gradient(180deg, #cfd8dc 0%, #90a4ae 100%); }
+
+        /* Startscherm */
+        .home-wrap {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .title-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 5px solid #ffffff;
+            border-radius: 9999px;
+            padding: 10px 28px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+            margin-bottom: 10px;
+        }
+
+        .title-badge h1 {
+            margin: 0;
+            font-size: clamp(28px, 5.2vw, 46px);
+            font-weight: 900;
+            letter-spacing: 0.4px;
+        }
+
+        .subtitle-pill {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.82);
+            border-radius: 9999px;
+            padding: 6px 20px;
+            font-size: clamp(16px, 2.8vw, 21px);
+            font-weight: 800;
+            color: #3d6b2d;
+            margin: 0 0 22px;
+        }
+
+        /* Spelkeuze-kaarten */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 880px;
+        }
+        @media (max-width: 740px) {
+            .cards-grid {
+                grid-template-columns: 1fr;
+                max-width: 380px;
+            }
+        }
+
+        .mode-card {
+            border-radius: 30px;
+            border: 5px solid #ffffff;
+            box-shadow: 0 10px 0 rgba(71, 54, 43, 0.14), 0 16px 28px rgba(0, 0, 0, 0.12);
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            font-family: var(--font-play);
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+        .mode-card:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 14px 0 rgba(71, 54, 43, 0.14), 0 22px 32px rgba(0, 0, 0, 0.16);
+        }
+        .mode-card:active { transform: translateY(4px) scale(0.98); }
+
+        .card-puzzle { background: linear-gradient(180deg, #fffef8 0%, #e7f9e0 100%); }
+        .card-picture { background: linear-gradient(180deg, #f2fcff 0%, #d2f1ff 100%); }
+        .card-bubbles { background: linear-gradient(180deg, #fffdf6 0%, #ffeff6 100%); }
+
+        .card-icon-box {
+            width: 118px;
+            height: 118px;
+            border-radius: 26px;
+            border: 4px solid #ffffff;
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        .icon-bg-green { background: linear-gradient(180deg, #ade8ff 0%, #e2f8ff 100%); }
+        .icon-bg-blue { background: linear-gradient(180deg, #54c6f7 0%, #1c98d4 100%); }
+        .icon-bg-pink { background: linear-gradient(180deg, #b8e7fc 0%, #ffe8f3 100%); }
+
+        .mode-card h2 {
+            margin: 0 0 6px;
+            font-size: 24px;
+            font-weight: 900;
+        }
+        .mode-card p {
+            margin: 0 0 12px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .mini-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+        }
+        .mini-chip {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 2px solid #ffffff;
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16);
+        }
+
+        /* Instellingenrij onder de kaarten (Toggle & Foto-knop) */
+        .home-controls {
+            margin-top: 22px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        .toggle-pill {
+            min-height: 50px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 3px solid #ffffff;
+            border-radius: 9999px;
+            padding: 8px 18px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+        .toggle-switch {
+            position: relative;
+            width: 52px;
+            height: 30px;
+            border-radius: 9999px;
+            background: #cbd5e1;
+            transition: background 0.2s ease;
+            flex-shrink: 0;
+        }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease;
+        }
+        .toggle-pill.active .toggle-switch {
+            background: #4caf50;
+        }
+        .toggle-pill.active .toggle-switch::after {
+            transform: translateX(22px);
+        }
+
+        /* Spelschermen */
+        .game-view {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+        }
+
+        .instruction-pill {
+            background: rgba(255, 255, 255, 0.92);
+            border: 3px solid #ffffff;
+            border-radius: 9999px;
+            padding: 6px 16px 6px 20px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-size: clamp(17px, 3vw, 22px);
+            font-weight: 800;
+        }
+
+        .image-card {
+            width: 196px;
+            height: 196px;
+            background: #ffffff;
+            border: 6px solid #ffffff;
+            border-radius: 34px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.15s ease;
+        }
+        .image-card:hover { transform: scale(1.04); }
+        .image-card:active { transform: scale(0.96); }
+
+        @media (max-width: 500px) {
+            .image-card {
+                width: 166px;
+                height: 166px;
+            }
+        }
+
+        .custom-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 24px;
+        }
+
+        /* Houten bord & vakjes */
+        .wood-board {
+            background: linear-gradient(180deg, var(--tray-top) 0%, var(--tray-bottom) 100%);
+            border: 4px solid var(--tray-edge);
+            box-shadow: 0 8px 0 #764219, 0 14px 24px rgba(0, 0, 0, 0.2), inset 0 3px 0 rgba(255, 224, 186, 0.6);
+            border-radius: 24px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            max-width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        .wood-slot {
+            background: linear-gradient(180deg, #b8733a 0%, #9d5b28 100%);
+            border: 3px dashed #f4cfa4;
+            box-shadow: inset 0 5px 10px rgba(70, 35, 10, 0.35);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .wood-slot.filled {
+            border-style: solid;
+            border-color: #ffe8c2;
+            background: linear-gradient(180deg, #d79355 0%, #b87137 100%);
+        }
+
+        /* Letterblokjes */
+        .letters-tray {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            min-height: 82px;
+            max-width: 680px;
+        }
+
+        .letter-tile {
+            border: 4px solid #ffffff;
+            border-radius: 18px;
+            box-shadow: 0 7px 0 rgba(0, 0, 0, 0.2), 0 10px 18px rgba(0, 0, 0, 0.15), inset 0 4px 0 rgba(255, 255, 255, 0.45);
+            color: #ffffff;
+            font-weight: 900;
+            text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.14s ease;
+        }
+        .letter-tile:hover { transform: scale(1.06); }
+        .letter-tile:active { transform: scale(0.94); }
+
+        /* Formaten voor 3, 5 en 6 letters (touch-friendly >= 48px waar mogelijk) */
+        .sz-3 { width: 82px; height: 82px; font-size: 46px; }
+        .sz-5 { width: 64px; height: 64px; font-size: 36px; }
+        .sz-6 { width: 54px; height: 54px; font-size: 30px; }
+        @media (max-width: 520px) {
+            .sz-3 { width: 68px; height: 68px; font-size: 38px; }
+            .sz-5 { width: 54px; height: 54px; font-size: 28px; }
+            .sz-6 { width: 46px; height: 46px; font-size: 24px; }
+            .wood-board { padding: 8px 10px; gap: 6px; }
+        }
+
+        /* Kies het plaatje */
+        .picture-word-text {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: clamp(34px, 7vw, 56px);
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .choices-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            width: 100%;
+            max-width: 820px;
+        }
+        @media (max-width: 620px) {
+            .choices-grid {
+                grid-template-columns: 1fr;
+                max-width: 280px;
+            }
+        }
+
+        .choice-card {
+            background: #ffffff;
+            border: 5px solid #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 10px 0 rgba(0, 0, 0, 0.14), 0 16px 28px rgba(0, 0, 0, 0.14);
+            height: 190px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.16s ease;
+        }
+        .choice-card:hover { transform: translateY(-4px) scale(1.03); }
+        .choice-card:active { transform: scale(0.97); }
+        .choice-card.correct {
+            border-color: #74ea82;
+            box-shadow: 0 0 0 8px rgba(116, 234, 130, 0.5), 0 12px 24px rgba(0, 0, 0, 0.16);
+        }
+
+        /* Letterbellen */
+        .bubbles-layout {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+        }
+
+        .bubbles-arena {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            max-width: 440px;
+            min-height: 180px;
+            padding: 10px;
+        }
+
+        .soap-bubble {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.4) 30%, rgba(168, 232, 255, 0.45) 64%, rgba(255, 182, 238, 0.52) 100%);
+            border: 3px solid rgba(255, 255, 255, 0.95);
+            box-shadow: inset -6px -8px 16px rgba(120, 200, 255, 0.45), inset 6px 8px 14px rgba(255, 255, 255, 0.8), 0 8px 18px rgba(0, 120, 180, 0.18);
+            font-family: var(--font-play);
+            font-size: 36px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9);
+            transition: transform 0.15s ease, opacity 0.25s ease;
+        }
+        .soap-bubble:hover { transform: scale(1.1); }
+        .soap-bubble.popped {
+            transform: scale(1.45);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .bubbles-slots {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            max-width: 100%;
+        }
+
+        .dotted-slot {
+            background: rgba(255, 255, 255, 0.86);
+            border: 4px dashed #5ec4e8;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            box-shadow: 0 6px 14px rgba(0, 110, 160, 0.12);
+        }
+        .dotted-slot.done {
+            background: #ffffff;
+            border-style: solid;
+            border-color: #63d471;
+            box-shadow: 0 7px 0 #46b554, 0 0 18px rgba(99, 212, 113, 0.5);
+        }
+        .letter-outline { color: rgba(76, 174, 212, 0.36); }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(31, 59, 77, 0.48);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: linear-gradient(180deg, #fffef8 0%, #eaf8ff 100%);
+            border: 6px solid #ffffff;
+            border-radius: 34px;
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.25);
+            max-width: 480px;
+            width: 100%;
+            padding: 26px 22px;
+            text-align: center;
+        }
+
+        .photo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin: 18px 0 22px;
+        }
+
+        .photo-uploader-card {
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 14px 10px;
+            border: 4px solid #e0f2fe;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .photo-preview {
+            width: 104px;
+            height: 104px;
+            border-radius: 20px;
+            border: 3px solid #f1f5f9;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff9fc;
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        /* Knop voor volgende ronde na winst */
+        .next-btn-wrap {
+            min-height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Animaties */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-9px); }
+        }
+        @keyframes floatBubble {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.4); opacity: 0; }
+            70% { transform: scale(1.12); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-9px); }
+            40% { transform: translateX(9px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        @keyframes bounceWin {
+            0%, 100% { transform: translateY(0) scale(1); }
+            45% { transform: translateY(-14px) scale(1.07); }
+        }
+        @keyframes riseUnder {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            20% { opacity: 0.7; }
+            85% { opacity: 0.7; }
+            100% { transform: translateY(-110vh) scale(1.2); opacity: 0; }
+        }
+
+        .anim-float { animation: floatSlow 3.5s ease-in-out infinite; }
+        .anim-bubble { animation: floatBubble 3.2s ease-in-out infinite; }
+        .anim-pop { animation: popIn 0.35s ease-out forwards; }
+        .anim-shake { animation: shake 0.4s ease-in-out; }
+        .anim-win { animation: bounceWin 0.6s ease-in-out 2; }
+
+        .under-bubble {
+            position: absolute;
+            bottom: -40px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.85), rgba(255,255,255,0.2));
+            border: 1.5px solid rgba(255,255,255,0.65);
+            animation: riseUnder linear infinite;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="theme-home">
+    <!-- Confetti laag -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Decoratieve achtergrond -->
+    <div id="decorLayer"></div>
+
+    <!-- Bovenbalk (verborgen op startscherm) -->
+    <header id="topBar" class="hidden">
+        <button id="btnHome" class="btn-pill bg-green btn-round" aria-label="Home">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+                <path d="M12 3.2L3 10.5h2.2V20a1 1 0 001 1h4.5v-5.5h2.6V21h4.5a1 1 0 001-1v-9.5H21L12 3.2z"/>
+            </svg>
+        </button>
+
+        <div class="status-cluster">
+            <div class="stars-pill">
+                <div id="starsContainer" style="display:flex;align-items:center;gap:4px;"></div>
+                <span id="scoreText" class="score-text">0/5</span>
+            </div>
+            <div class="progress-track">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+        </div>
+
+        <button id="btnSound" class="btn-pill bg-orange btn-round" aria-label="Geluid aan of uit">
+            <svg id="iconSoundOn" viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+            </svg>
+            <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+                <path d="M16.5 12A4.5 4.5 0 0014 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+            </svg>
+        </button>
+    </header>
+
+    <main>
+        <!-- 1. STARTSCHERM -->
+        <section id="viewHome" class="home-wrap">
+            <div class="anim-float">
+                <div class="title-badge">
+                    <span style="font-size:32px;">&#11088;</span>
+                    <h1>
+                        <span style="color:#ff5c77;">L</span><span style="color:#ffb703;">o</span><span style="color:#36b5e5;">u</span><span style="color:#5cd65c;">j</span><span style="color:#b388ff;">u</span>
+                        <span style="color:#47362b;"> letters</span>
+                    </h1>
+                    <span style="font-size:32px;">&#127880;</span>
+                </div>
+            </div>
+            <p class="subtitle-pill">
+                Leer korte woordjes van 3 letters!
+            </p>
+
+            <div class="cards-grid">
+                <button data-start="puzzle" class="mode-card card-puzzle">
+                    <div id="homeIconPuzzle" class="card-icon-box icon-bg-green"></div>
+                    <h2 style="color:#388e3c;">Letterpuzzel</h2>
+                    <p>Tik of sleep de letters in de houten vakjes</p>
+                    <div class="mini-row">
+                        <span class="mini-chip" style="background:#ff5c77;">K</span>
+                        <span class="mini-chip" style="background:#ffb703;">A</span>
+                        <span class="mini-chip" style="background:#36a9e1;">T</span>
+                    </div>
+                </button>
+
+                <button data-start="picture" class="mode-card card-picture">
+                    <div id="homeIconPicture" class="card-icon-box icon-bg-blue"></div>
+                    <h2 style="color:#0288d1;">Kies het plaatje</h2>
+                    <p>Lees het woord en tik op de juiste tekening</p>
+                    <div class="wood-board" style="padding:4px 16px;color:#fff;font-weight:900;font-size:20px;letter-spacing:2px;border-radius:14px;">
+                        VIS
+                    </div>
+                </button>
+
+                <button data-start="bubbles" class="mode-card card-bubbles">
+                    <div id="homeIconBubbles" class="card-icon-box icon-bg-pink"></div>
+                    <h2 style="color:#ec407a;">Letterbellen</h2>
+                    <p>Tik de juiste zeepbellen kapot!</p>
+                    <div class="mini-row">
+                        <span class="mini-chip" style="border-radius:50%;background:#ffe082;color:#e65100;">Z</span>
+                        <span class="mini-chip" style="border-radius:50%;background:#f8bbd0;color:#c2185b;">O</span>
+                        <span class="mini-chip" style="border-radius:50%;background:#b2ebf2;color:#00838f;">N</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="home-controls">
+                <button id="btnToggleNames" type="button" class="toggle-pill active" aria-pressed="true">
+                    <span>Inclusief <strong>LOUISE &amp; JULES</strong></span>
+                    <span class="toggle-switch"></span>
+                </button>
+
+                <button id="btnOpenPhotos" type="button" class="btn-pill bg-pink" style="padding:12px 22px;font-size:16px;">
+                    <span>&#128248;</span>
+                    <span>Eigen foto's kiezen</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. SPEL 1: LETTERPUZZEL -->
+        <section id="viewPuzzle" class="game-view hidden">
+            <div class="instruction-pill" style="color:#3e7a2b;">
+                <span>Tik of sleep de letters!</span>
+                <button id="puzzleSpeakBtn" class="btn-pill bg-blue btn-round-md" aria-label="Voorlezen">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+                </button>
+            </div>
+
+            <div id="puzzleImageCard" class="image-card"></div>
+            <div id="puzzleSlots" class="wood-board"></div>
+            <div id="puzzleLetters" class="letters-tray"></div>
+            <div id="puzzleNextWrap" class="next-btn-wrap"></div>
+        </section>
+
+        <!-- 3. SPEL 2: KIES HET PLAATJE -->
+        <section id="viewPicture" class="game-view hidden">
+            <div class="wood-board" style="padding:12px 26px;gap:16px;">
+                <div id="pictureWord" class="picture-word-text"></div>
+                <button id="pictureSpeakBtn" class="btn-pill bg-orange btn-round" aria-label="Voorlezen">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                </button>
+            </div>
+            <div style="color:#ffffff;font-size:22px;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,0.22);">
+                Welk plaatje past bij het woord?
+            </div>
+            <div id="pictureChoices" class="choices-grid"></div>
+            <div id="pictureNextWrap" class="next-btn-wrap"></div>
+        </section>
+
+        <!-- 4. SPEL 3: LETTERBELLEN -->
+        <section id="viewBubbles" class="game-view hidden">
+            <div class="instruction-pill" style="color:#0088b8;">
+                <span>Tik de juiste zeepbellen!</span>
+                <button id="bubblesSpeakBtn" class="btn-pill bg-pink btn-round-md" aria-label="Voorlezen">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+                </button>
+            </div>
+
+            <div class="bubbles-layout">
+                <div id="bubblesImageCard" class="image-card anim-float"></div>
+                <div id="bubblesArena" class="bubbles-arena"></div>
+            </div>
+
+            <div id="bubblesSlots" class="bubbles-slots"></div>
+            <div id="bubblesNextWrap" class="next-btn-wrap"></div>
+        </section>
+    </main>
+
+    <!-- 5. BELONINGSSCHERM -->
+    <div id="viewReward" class="modal-backdrop hidden">
+        <div class="modal-box anim-pop">
+            <div style="font-size:54px;margin-bottom:8px;">&#11088; &#127942; &#11088;</div>
+            <h2 style="margin:0 0 8px;font-size:32px;color:#ff5c77;">Super goed gedaan!</h2>
+            <p style="margin:0 0 22px;font-size:20px;font-weight:800;color:#47362b;">
+                Je hebt alle <span style="color:#f59e0b;">5 sterren</span> verdiend!
+            </p>
+            <div class="modal-actions">
+                <button id="btnPlayAgain" class="btn-pill bg-green" style="padding:12px 26px;font-size:20px;">Nog een keer!</button>
+                <button id="btnRewardHome" class="btn-pill bg-orange" style="padding:12px 26px;font-size:20px;">Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. MODAL: EIGEN FOTO'S KIEZEN -->
+    <div id="viewPhotosModal" class="modal-backdrop hidden">
+        <div class="modal-box anim-pop">
+            <h2 style="margin:0 0 6px;font-size:28px;color:#ec407a;">Eigen foto's kiezen</h2>
+            <p style="margin:0;font-size:15px;font-weight:700;color:#6f5c4e;">
+                Kies optioneel een foto van Louise of Jules vanaf je toestel.
+            </p>
+
+            <div class="photo-grid">
+                <div class="photo-uploader-card" style="border-color:#ffd6e7;">
+                    <div id="previewLouise" class="photo-preview"></div>
+                    <strong style="color:#ff5c77;font-size:18px;">LOUISE</strong>
+                    <label class="btn-pill bg-pink" style="padding:8px 16px;font-size:14px;">
+                        Foto kiezen
+                        <input type="file" id="uploadLouise" accept="image/*" style="display:none;">
+                    </label>
+                </div>
+
+                <div class="photo-uploader-card" style="border-color:#cfe9ff;">
+                    <div id="previewJules" class="photo-preview"></div>
+                    <strong style="color:#0288d1;font-size:18px;">JULES</strong>
+                    <label class="btn-pill bg-blue" style="padding:8px 16px;font-size:14px;">
+                        Foto kiezen
+                        <input type="file" id="uploadJules" accept="image/*" style="display:none;">
+                    </label>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button id="btnResetPhotos" class="btn-pill bg-gray" style="padding:10px 20px;font-size:16px;">Herstel tekeningen</button>
+                <button id="btnClosePhotos" class="btn-pill bg-green" style="padding:10px 26px;font-size:16px;">Klaar!</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ------------------------------------------------------------
+            // 1. VEILIGE LOKALE OPSLAG (iOS Safari safe)
+            // ------------------------------------------------------------
+            function safeGetStorage(key) {
+                try { return window.localStorage.getItem(key); } catch (e) { return null; }
+            }
+            function safeSetStorage(key, val) {
+                try { window.localStorage.setItem(key, val); } catch (e) { /* negeer */ }
+            }
+            function safeRemoveStorage(key) {
+                try { window.localStorage.removeItem(key); } catch (e) { /* negeer */ }
+            }
+
+            var CUSTOM_PHOTOS = {
+                LOUISE: safeGetStorage('louju_photo_LOUISE'),
+                JULES: safeGetStorage('louju_photo_JULES')
+            };
+
+            var includeFamilyNames = true;
+
+            // ------------------------------------------------------------
+            // 2. WOORDENLIJST & ORIGINELE INLINE SVG-ILLUSTRATIES
+            // ------------------------------------------------------------
+            var WORDS = [
+                {
+                    word: 'LOUISE',
+                    isName: true,
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<circle cx="60" cy="60" r="56" fill="#fff0f6"/>' +
+                        '<path d="M84 48 Q104 42 104 68 Q96 76 84 68 Z" fill="#a67c52" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<path d="M26 112 Q28 78 60 76 Q92 78 94 112 Z" fill="#a8c9e8" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<path d="M46 76 L60 112 L74 76 Z" fill="#ffffff" stroke="#5a3b2e" stroke-width="3"/>' +
+                        '<g fill="#8ab2db" stroke="#5a3b2e" stroke-width="1.8">' +
+                        '<circle cx="60" cy="88" r="2.6"/><ellipse cx="54" cy="88" rx="4.5" ry="2.8"/><ellipse cx="66" cy="88" rx="4.5" ry="2.8"/>' +
+                        '<circle cx="60" cy="100" r="2.6"/><ellipse cx="54" cy="100" rx="4.5" ry="2.8"/><ellipse cx="66" cy="100" rx="4.5" ry="2.8"/>' +
+                        '</g>' +
+                        '<rect x="52" y="68" width="16" height="12" rx="6" fill="#ffd9c4" stroke="#5a3b2e" stroke-width="3"/>' +
+                        '<ellipse cx="60" cy="49" rx="27" ry="26" fill="#ffe1cf" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<path d="M32 48 Q30 19 60 18 Q90 19 88 48 Q78 30 60 32 Q42 30 32 48 Z" fill="#a67c52" stroke="#5a3b2e" stroke-width="3.5" stroke-linejoin="round"/>' +
+                        '<circle cx="49" cy="49" r="4.2" fill="#3a4a5e"/><circle cx="47.8" cy="47.6" r="1.5" fill="#fff"/>' +
+                        '<circle cx="71" cy="49" r="4.2" fill="#3a4a5e"/><circle cx="69.8" cy="47.6" r="1.5" fill="#fff"/>' +
+                        '<ellipse cx="42" cy="57" rx="5" ry="3" fill="#ff9eb5" opacity="0.7"/>' +
+                        '<ellipse cx="78" cy="57" rx="5" ry="3" fill="#ff9eb5" opacity="0.7"/>' +
+                        '<path d="M48 59 Q60 72 72 59 Z" fill="#ff6f8a" stroke="#5a3b2e" stroke-width="2.5" stroke-linejoin="round"/>' +
+                        '<path d="M51 60 H69" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'JULES',
+                    isName: true,
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<circle cx="60" cy="60" r="56" fill="#eaf6ff"/>' +
+                        '<path d="M24 112 Q26 78 60 76 Q94 78 96 112 Z" fill="#e8e2cf" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<g>' +
+                        '<circle cx="40" cy="96" r="5" fill="#ffffff" stroke="#5a3b2e" stroke-width="1.5"/>' +
+                        '<circle cx="78" cy="94" r="5" fill="#a47551" stroke="#5a3b2e" stroke-width="1.5"/>' +
+                        '<circle cx="59" cy="103" r="4.5" fill="#525252" stroke="#2f2f2f" stroke-width="1.2"/>' +
+                        '</g>' +
+                        '<circle cx="32" cy="52" r="7" fill="#ffd9c4" stroke="#5a3b2e" stroke-width="3.2"/>' +
+                        '<circle cx="88" cy="52" r="7" fill="#ffd9c4" stroke="#5a3b2e" stroke-width="3.2"/>' +
+                        '<rect x="52" y="69" width="16" height="12" rx="6" fill="#ffd9c4" stroke="#5a3b2e" stroke-width="3"/>' +
+                        '<ellipse cx="60" cy="50" rx="28" ry="27" fill="#ffe1cf" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<path d="M33 44 Q33 19 60 19 Q87 19 87 44 Q78 30 60 30 Q42 30 33 44 Z" fill="#6b4423" stroke="#4a2e17" stroke-width="3.5" stroke-linejoin="round"/>' +
+                        '<circle cx="48" cy="49" r="4.5" fill="#3a2618"/><circle cx="46.6" cy="47.4" r="1.6" fill="#fff"/>' +
+                        '<circle cx="72" cy="49" r="4.5" fill="#3a2618"/><circle cx="70.6" cy="47.4" r="1.6" fill="#fff"/>' +
+                        '<ellipse cx="40" cy="58" rx="6" ry="4" fill="#ff7f9e" opacity="0.72"/>' +
+                        '<ellipse cx="80" cy="58" rx="6" ry="4" fill="#ff7f9e" opacity="0.72"/>' +
+                        '<ellipse cx="60" cy="64" rx="7" ry="4" fill="#ff7b8a" stroke="#5a3b2e" stroke-width="2"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'KAT',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<path d="M88 86 Q108 82 104 62 Q102 52 94 56" fill="none" stroke="#ff9b54" stroke-width="11" stroke-linecap="round"/>' +
+                        '<ellipse cx="60" cy="84" rx="28" ry="22" fill="#ffa863" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<ellipse cx="60" cy="88" rx="16" ry="13" fill="#ffe1c4"/>' +
+                        '<path d="M35 48 L28 20 L52 34 Z" fill="#ffa863" stroke="#5a3b2e" stroke-width="4" stroke-linejoin="round"/>' +
+                        '<path d="M85 48 L92 20 L68 34 Z" fill="#ffa863" stroke="#5a3b2e" stroke-width="4" stroke-linejoin="round"/>' +
+                        '<ellipse cx="60" cy="52" rx="31" ry="26" fill="#ffa863" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<circle cx="48" cy="51" r="5" fill="#4a3126"/><circle cx="72" cy="51" r="5" fill="#4a3126"/>' +
+                        '<polygon points="56,57 64,57 60,62" fill="#ff7b9c"/>' +
+                        '<path d="M60 62 Q55 68 51 64 M60 62 Q65 68 69 64" fill="none" stroke="#5a3b2e" stroke-width="2.5" stroke-linecap="round"/>' +
+                        '<path d="M36 56 L22 53 M36 62 L21 63 M84 56 L98 53 M84 62 L99 63" stroke="#5a3b2e" stroke-width="2.2" stroke-linecap="round"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'VIS',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<path d="M78 60 L106 38 Q112 60 106 82 Z" fill="#4fc3f7" stroke="#28587b" stroke-width="4" stroke-linejoin="round"/>' +
+                        '<path d="M46 36 Q60 16 74 37 Z" fill="#81d4fa" stroke="#28587b" stroke-width="3.5" stroke-linejoin="round"/>' +
+                        '<ellipse cx="55" cy="60" rx="34" ry="26" fill="#4fc3f7" stroke="#28587b" stroke-width="4"/>' +
+                        '<circle cx="38" cy="54" r="6.5" fill="#fff" stroke="#28587b" stroke-width="2.5"/>' +
+                        '<circle cx="36" cy="54" r="3.8" fill="#283d4d"/>' +
+                        '<ellipse cx="43" cy="65" rx="5.5" ry="3.2" fill="#ff9eb5" opacity="0.8"/>' +
+                        '<path d="M23 64 Q28 70 34 65" fill="none" stroke="#28587b" stroke-width="3" stroke-linecap="round"/>' +
+                        '<circle cx="14" cy="36" r="5" fill="#dff6ff" stroke="#4fc3f7" stroke-width="2"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'ZON',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<g fill="#ffd15c" stroke="#c97a16" stroke-width="3.5" stroke-linejoin="round">' +
+                        '<polygon points="60,8 68,26 52,26"/><polygon points="60,112 68,94 52,94"/>' +
+                        '<polygon points="8,60 26,52 26,68"/><polygon points="112,60 94,52 94,68"/>' +
+                        '<polygon points="23,23 40,29 29,40"/><polygon points="97,23 80,29 91,40"/>' +
+                        '<polygon points="23,97 40,91 29,80"/><polygon points="97,97 80,91 91,80"/>' +
+                        '</g>' +
+                        '<circle cx="60" cy="60" r="31" fill="#ffe066" stroke="#c97a16" stroke-width="4"/>' +
+                        '<circle cx="49" cy="56" r="4.8" fill="#5a3b2e"/><circle cx="71" cy="56" r="4.8" fill="#5a3b2e"/>' +
+                        '<ellipse cx="40" cy="66" rx="5.5" ry="3.2" fill="#ff9e80" opacity="0.75"/>' +
+                        '<ellipse cx="80" cy="66" rx="5.5" ry="3.2" fill="#ff9e80" opacity="0.75"/>' +
+                        '<path d="M51 66 Q60 76 69 66" fill="#ff8a65" stroke="#5a3b2e" stroke-width="3" stroke-linecap="round"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'BUS',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<rect x="14" y="34" width="92" height="54" rx="14" fill="#ffcf4d" stroke="#6b4423" stroke-width="4"/>' +
+                        '<path d="M14 66 H106" stroke="#ff7f50" stroke-width="7"/>' +
+                        '<rect x="24" y="43" width="22" height="19" rx="5" fill="#9ee2ff" stroke="#6b4423" stroke-width="3"/>' +
+                        '<rect x="52" y="43" width="22" height="19" rx="5" fill="#9ee2ff" stroke="#6b4423" stroke-width="3"/>' +
+                        '<rect x="80" y="43" width="18" height="24" rx="5" fill="#9ee2ff" stroke="#6b4423" stroke-width="3"/>' +
+                        '<circle cx="38" cy="89" r="12" fill="#525252" stroke="#2f2f2f" stroke-width="3.5"/>' +
+                        '<circle cx="82" cy="89" r="12" fill="#525252" stroke="#2f2f2f" stroke-width="3.5"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'BED',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<rect x="14" y="34" width="12" height="58" rx="6" fill="#c67f43" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<rect x="94" y="48" width="12" height="44" rx="6" fill="#c67f43" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<rect x="18" y="64" width="84" height="20" rx="6" fill="#df9c5f" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<rect x="26" y="48" width="26" height="16" rx="8" fill="#ffffff" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<path d="M44 54 Q70 46 96 54 L96 72 L44 72 Z" fill="#a78bfa" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<rect x="22" y="84" width="8" height="10" rx="3" fill="#8e5224"/>' +
+                        '<rect x="90" y="84" width="8" height="10" rx="3" fill="#8e5224"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'PET',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<ellipse cx="66" cy="76" rx="40" ry="12" fill="#3b82f6" stroke="#2c3e50" stroke-width="4"/>' +
+                        '<path d="M22 72 Q22 30 60 30 Q98 30 98 72 Z" fill="#ff5c77" stroke="#2c3e50" stroke-width="4"/>' +
+                        '<circle cx="60" cy="27" r="6" fill="#ffd15c" stroke="#2c3e50" stroke-width="3.5"/>' +
+                        '<circle cx="51" cy="54" r="3.5" fill="#2c3e50"/><circle cx="69" cy="54" r="3.5" fill="#2c3e50"/>' +
+                        '<path d="M55 61 Q60 66 65 61" fill="none" stroke="#2c3e50" stroke-width="2.5" stroke-linecap="round"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'KIP',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<path d="M48 34 Q44 18 54 22 Q58 14 64 23 Q72 19 68 34 Z" fill="#ff5c77" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<line x1="50" y1="90" x2="50" y2="104" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>' +
+                        '<line x1="70" y1="90" x2="70" y2="104" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>' +
+                        '<ellipse cx="60" cy="64" rx="32" ry="30" fill="#fffdf5" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<circle cx="49" cy="54" r="4.5" fill="#4a3126"/><circle cx="71" cy="54" r="4.5" fill="#4a3126"/>' +
+                        '<polygon points="54,60 66,60 60,70" fill="#ffb703" stroke="#5a3b2e" stroke-width="3"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'BAL',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<circle cx="60" cy="60" r="38" fill="#ffd15c" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<path d="M60 22 Q40 60 60 98 Q80 60 60 22 Z" fill="#4fc3f7" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<path d="M22 60 Q60 40 98 60 Q60 80 22 60 Z" fill="#ff6b9a" stroke="#5a3b2e" stroke-width="3.5" opacity="0.88"/>' +
+                        '<circle cx="60" cy="60" r="10" fill="#ffffff" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'PEN',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<g transform="rotate(-40 60 60)">' +
+                        '<rect x="46" y="16" width="28" height="66" rx="10" fill="#38bdf8" stroke="#2c3e50" stroke-width="4"/>' +
+                        '<rect x="46" y="16" width="28" height="16" rx="8" fill="#ff7096" stroke="#2c3e50" stroke-width="4"/>' +
+                        '<polygon points="46,80 74,80 60,104" fill="#ffe1c4" stroke="#2c3e50" stroke-width="4"/>' +
+                        '<polygon points="55,95 65,95 60,104" fill="#2c3e50"/>' +
+                        '</g></svg>'
+                },
+                {
+                    word: 'TAS',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<path d="M40 42 Q60 12 80 42" fill="none" stroke="#2d6a4f" stroke-width="9" stroke-linecap="round"/>' +
+                        '<rect x="24" y="40" width="72" height="60" rx="18" fill="#6ee77b" stroke="#2d6a4f" stroke-width="4"/>' +
+                        '<rect x="36" y="64" width="48" height="24" rx="10" fill="#40c057" stroke="#2d6a4f" stroke-width="3"/>' +
+                        '<circle cx="60" cy="74" r="4" fill="#ffd15c" stroke="#2d6a4f" stroke-width="2"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'OOR',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<path d="M48 22 C86 16 102 48 86 78 C78 94 64 106 48 100 C36 96 34 80 44 74 C52 68 48 56 40 50 C28 40 34 24 48 22 Z" fill="#ffd9c4" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<path d="M52 38 C70 36 78 52 68 68 C62 78 54 78 52 70" fill="none" stroke="#c98b6c" stroke-width="4" stroke-linecap="round"/>' +
+                        '</svg>'
+                },
+                {
+                    word: 'SOK',
+                    svg: '<svg viewBox="0 0 120 120" width="100%" height="100%">' +
+                        '<path d="M46 20 H76 V64 L96 76 C106 82 104 102 88 102 H52 C40 102 36 92 38 78 L46 64 Z" fill="#ffb703" stroke="#5a3b2e" stroke-width="4"/>' +
+                        '<rect x="44" y="18" width="34" height="14" rx="6" fill="#ff5c77" stroke="#5a3b2e" stroke-width="3.5"/>' +
+                        '<path d="M46 46 H76" stroke="#ffffff" stroke-width="6"/>' +
+                        '</svg>'
+                }
+            ];
+
+            function getWordByName(name) {
+                for (var i = 0; i < WORDS.length; i++) {
+                    if (WORDS[i].word === name) return WORDS[i];
+                }
+                return WORDS[0];
+            }
+
+            function getActiveWords() {
+                if (includeFamilyNames) return WORDS.slice();
+                return WORDS.filter(function (w) { return !w.isName; });
+            }
+
+            function getWordVisual(item) {
+                if (CUSTOM_PHOTOS[item.word]) {
+                    return '<img src="' + CUSTOM_PHOTOS[item.word] + '" alt="' + item.word + '" class="custom-photo" />';
+                }
+                return item.svg;
+            }
+
+            var TILE_COLORS = [
+                'linear-gradient(180deg, #ff7096 0%, #e63963 100%)',
+                'linear-gradient(180deg, #ffd15c 0%, #f59e0b 100%)',
+                'linear-gradient(180deg, #4cc9f0 0%, #0288d1 100%)',
+                'linear-gradient(180deg, #80ed99 0%, #38b000 100%)',
+                'linear-gradient(180deg, #b388ff 0%, #7c4dff 100%)',
+                'linear-gradient(180deg, #ff9e64 0%, #e65100 100%)'
+            ];
+            var TEXT_COLORS = ['#ff5c77', '#f59e0b', '#0288d1', '#38b000', '#7c4dff', '#ec407a'];
+            var EXTRA_LETTERS = 'ABCDEFGHIJKLMNOPRSTUVWZ'.split('');
+            var ROUNDS_PER_GAME = 5;
+
+            // ------------------------------------------------------------
+            // 3. AUDIO & SPRAAKSYNTHESE (iOS Safari vriendelijk)
+            // ------------------------------------------------------------
+            var soundEnabled = true;
+            var audioCtx = null;
+
+            function unlockAudio() {
+                try {
+                    if (!audioCtx) {
+                        var AC = window.AudioContext || window.webkitAudioContext;
+                        if (AC) audioCtx = new AC();
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                } catch (e) { /* negeer */ }
+            }
+
+            document.addEventListener('touchstart', unlockAudio, { passive: true, once: true });
+            document.addEventListener('click', unlockAudio, { passive: true, once: true });
+
+            function playTone(freq, duration, type, volume, delay) {
+                if (!soundEnabled) return;
+                try {
+                    unlockAudio();
+                    if (!audioCtx) return;
+                    var osc = audioCtx.createOscillator();
+                    var gain = audioCtx.createGain();
+                    var startAt = audioCtx.currentTime + (delay || 0);
+                    osc.type = type || 'sine';
+                    osc.frequency.setValueAtTime(freq, startAt);
+                    gain.gain.setValueAtTime(volume || 0.16, startAt);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startAt + (duration || 0.14));
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(startAt);
+                    osc.stop(startAt + (duration || 0.14));
+                } catch (e) { /* negeer */ }
+            }
+
+            function playPopSound() {
+                playTone(540, 0.08, 'sine', 0.18, 0);
+                playTone(860, 0.08, 'sine', 0.14, 0.03);
+            }
+            function playWrongSound() {
+                playTone(230, 0.18, 'triangle', 0.15, 0);
+                playTone(185, 0.22, 'triangle', 0.13, 0.11);
+            }
+            function playSuccessSound() {
+                playTone(523.25, 0.14, 'sine', 0.18, 0);
+                playTone(659.25, 0.14, 'sine', 0.18, 0.1);
+                playTone(783.99, 0.22, 'sine', 0.2, 0.2);
+                playTone(1046.5, 0.3, 'sine', 0.2, 0.3);
+            }
+            function playFanfareSound() {
+                var notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                for (var i = 0; i < notes.length; i++) {
+                    playTone(notes[i], i === 5 ? 0.42 : 0.14, 'triangle', 0.17, i * 0.11);
+                }
+            }
+
+            function speakDutch(text) {
+                if (!soundEnabled) return;
+                try {
+                    if ('speechSynthesis' in window && window.speechSynthesis) {
+                        window.speechSynthesis.cancel();
+                        var utter = new SpeechSynthesisUtterance(String(text).toLowerCase());
+                        utter.lang = 'nl-NL';
+                        utter.rate = 0.9;
+                        utter.pitch = 1.1;
+                        window.speechSynthesis.speak(utter);
+                    }
+                } catch (e) { /* negeer */ }
+            }
+
+            // ------------------------------------------------------------
+            // 4. CONFETTI
+            // ------------------------------------------------------------
+            var confettiCanvas = document.getElementById('confettiCanvas');
+            var cCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
+            var confettiPieces = [];
+            var confettiAnimId = null;
+
+            function resizeConfetti() {
+                if (!confettiCanvas) return;
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeConfetti);
+            resizeConfetti();
+
+            function launchConfetti(count) {
+                if (!cCtx || !confettiCanvas) return;
+                var colors = ['#ff5c77', '#ffd15c', '#4cc9f0', '#6ee77b', '#b388ff', '#ff9248'];
+                for (var i = 0; i < (count || 60); i++) {
+                    confettiPieces.push({
+                        x: Math.random() * confettiCanvas.width,
+                        y: -20 - Math.random() * 60,
+                        w: 9 + Math.random() * 8,
+                        h: 6 + Math.random() * 7,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: 3.5 + Math.random() * 5,
+                        rot: Math.random() * 360,
+                        vRot: (Math.random() - 0.5) * 10
+                    });
+                }
+                if (!confettiAnimId) updateConfetti();
+            }
+
+            function updateConfetti() {
+                if (!cCtx || !confettiCanvas) return;
+                cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                for (var i = confettiPieces.length - 1; i >= 0; i--) {
+                    var p = confettiPieces[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.08;
+                    p.rot += p.vRot;
+                    cCtx.save();
+                    cCtx.translate(p.x, p.y);
+                    cCtx.rotate((p.rot * Math.PI) / 180);
+                    cCtx.fillStyle = p.color;
+                    cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    cCtx.restore();
+                    if (p.y > confettiCanvas.height + 30) {
+                        confettiPieces.splice(i, 1);
+                    }
+                }
+                if (confettiPieces.length > 0) {
+                    confettiAnimId = window.requestAnimationFrame(updateConfetti);
+                } else {
+                    confettiAnimId = null;
+                }
+            }
+
+            // ------------------------------------------------------------
+            // 5. DECORATIE, VOORTGANG & NAVIGATIE
+            // ------------------------------------------------------------
+            function renderDecor(mode) {
+                var layer = document.getElementById('decorLayer');
+                if (!layer) return;
+                if (mode === 'picture') {
+                    var html = '';
+                    for (var i = 0; i < 10; i++) {
+                        var size = 14 + Math.random() * 22;
+                        var left = Math.random() * 94;
+                        var dur = 6 + Math.random() * 7;
+                        var delay = Math.random() * 5;
+                        html += '<div class="under-bubble" style="width:' + size + 'px;height:' + size + 'px;left:' + left + '%;animation-duration:' + dur + 's;animation-delay:' + delay + 's;"></div>';
+                    }
+                    layer.innerHTML = html;
+                } else if (mode === 'bubbles') {
+                    layer.innerHTML = '<svg style="position:absolute;top:40px;left:50%;transform:translateX(-50%);width:90%;max-width:620px;opacity:0.45;" viewBox="0 0 400 200">' +
+                        '<path d="M30 190 A170 170 0 0 1 370 190" fill="none" stroke="#ff7096" stroke-width="20"/>' +
+                        '<path d="M50 190 A150 150 0 0 1 350 190" fill="none" stroke="#ffd15c" stroke-width="20"/>' +
+                        '<path d="M70 190 A130 130 0 0 1 330 190" fill="none" stroke="#6ee77b" stroke-width="20"/>' +
+                        '<path d="M90 190 A110 110 0 0 1 310 190" fill="none" stroke="#4cc9f0" stroke-width="20"/>' +
+                        '</svg>';
+                } else {
+                    layer.innerHTML = '<svg class="anim-float" style="position:absolute;top:24px;left:6%;width:110px;opacity:0.9;" viewBox="0 0 120 60"><path d="M25 50 H95 A18 18 0 0095 16 A24 24 0 0050 10 A20 20 0 0025 50 Z" fill="#fff"/></svg>' +
+                        '<svg class="anim-float" style="position:absolute;top:44px;right:7%;width:126px;opacity:0.85;animation-delay:1.2s;" viewBox="0 0 120 60"><path d="M25 50 H95 A18 18 0 0095 16 A24 24 0 0050 10 A20 20 0 0025 50 Z" fill="#fff"/></svg>';
+                }
+            }
+
+            var currentGame = null;
+            var roundQueue = [];
+            var roundIndex = 0;
+            var starsEarned = 0;
+            var isBusy = false;
+            var advanceTimer = null;
+
+            function shuffle(arr) {
+                var a = arr.slice();
+                for (var i = a.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var tmp = a[i];
+                    a[i] = a[j];
+                    a[j] = tmp;
+                }
+                return a;
+            }
+
+            function getSizeClass(len) {
+                if (len >= 6) return 'sz-6';
+                if (len === 5) return 'sz-5';
+                return 'sz-3';
+            }
+
+            function updateStarsUI() {
+                var container = document.getElementById('starsContainer');
+                var scoreText = document.getElementById('scoreText');
+                var progressFill = document.getElementById('progressFill');
+                var html = '';
+                for (var i = 0; i < ROUNDS_PER_GAME; i++) {
+                    var fill = i < starsEarned ? '#ffd15c' : '#e5e7eb';
+                    var stroke = i < starsEarned ? '#e09f00' : '#cbd5e1';
+                    html += '<svg viewBox="0 0 24 24" width="24" height="24" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"><path d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3.2 1.2-6.5-4.8-4.6 6.6-.9L12 2.2z"/></svg>';
+                }
+                container.innerHTML = html;
+                scoreText.textContent = starsEarned + '/' + ROUNDS_PER_GAME;
+                if (progressFill) {
+                    progressFill.style.width = ((starsEarned / ROUNDS_PER_GAME) * 100) + '%';
+                }
+            }
+
+            function clearNextButtons() {
+                document.getElementById('puzzleNextWrap').innerHTML = '';
+                document.getElementById('pictureNextWrap').innerHTML = '';
+                document.getElementById('bubblesNextWrap').innerHTML = '';
+                if (advanceTimer) {
+                    window.clearTimeout(advanceTimer);
+                    advanceTimer = null;
+                }
+            }
+
+            function showView(name) {
+                clearNextButtons();
+                var ids = ['viewHome', 'viewPuzzle', 'viewPicture', 'viewBubbles'];
+                var map = { home: 'viewHome', puzzle: 'viewPuzzle', picture: 'viewPicture', bubbles: 'viewBubbles' };
+                for (var i = 0; i < ids.length; i++) {
+                    var el = document.getElementById(ids[i]);
+                    if (el) el.classList.toggle('hidden', ids[i] !== map[name]);
+                }
+                document.getElementById('viewReward').classList.add('hidden');
+                document.getElementById('viewPhotosModal').classList.add('hidden');
+                document.getElementById('topBar').classList.toggle('hidden', name === 'home');
+                document.body.className = 'theme-' + name;
+                renderDecor(name);
+            }
+
+            function startGame(mode) {
+                unlockAudio();
+                playPopSound();
+                currentGame = mode;
+                var shortWords = shuffle(WORDS.filter(function (w) { return !w.isName; }));
+                if (includeFamilyNames) {
+                    roundQueue = shuffle([getWordByName('LOUISE'), getWordByName('JULES'), shortWords[0], shortWords[1], shortWords[2]]);
+                } else {
+                    roundQueue = shortWords.slice(0, ROUNDS_PER_GAME);
+                }
+                roundIndex = 0;
+                starsEarned = 0;
+                isBusy = false;
+                updateStarsUI();
+                showView(mode);
+                loadRound();
+            }
+
+            function loadRound() {
+                clearNextButtons();
+                if (roundIndex >= ROUNDS_PER_GAME) {
+                    playFanfareSound();
+                    launchConfetti(95);
+                    document.getElementById('viewReward').classList.remove('hidden');
+                    speakDutch('Super goed gedaan! Je hebt vijf sterren verdiend!');
+                    return;
+                }
+                isBusy = false;
+                var target = roundQueue[roundIndex];
+                if (currentGame === 'puzzle') setupPuzzleRound(target);
+                else if (currentGame === 'picture') setupPictureRound(target);
+                else if (currentGame === 'bubbles') setupBubblesRound(target);
+            }
+
+            function advanceNow() {
+                if (advanceTimer) {
+                    window.clearTimeout(advanceTimer);
+                    advanceTimer = null;
+                }
+                roundIndex++;
+                loadRound();
+            }
+
+            function completeRound(target, nextWrapId) {
+                isBusy = true;
+                starsEarned++;
+                updateStarsUI();
+                playSuccessSound();
+                launchConfetti(65);
+                speakDutch(target.word);
+
+                var wrap = document.getElementById(nextWrapId);
+                if (wrap) {
+                    var nextBtn = document.createElement('button');
+                    nextBtn.className = 'btn-pill bg-green anim-pop';
+                    nextBtn.style.padding = '10px 28px';
+                    nextBtn.style.fontSize = '20px';
+                    nextBtn.textContent = 'Volgende \u27A1\uFE0F';
+                    nextBtn.onclick = function () {
+                        playPopSound();
+                        advanceNow();
+                    };
+                    wrap.innerHTML = '';
+                    wrap.appendChild(nextBtn);
+                }
+
+                advanceTimer = window.setTimeout(advanceNow, 2600);
+            }
+
+            // ------------------------------------------------------------
+            // 6. SPEL 1: LETTERPUZZEL
+            // ------------------------------------------------------------
+            var puzzleState = { target: null, slots: [], draggedId: null };
+
+            function setupPuzzleRound(target) {
+                var len = target.word.length;
+                var sz = getSizeClass(len);
+                puzzleState = { target: target, slots: [], draggedId: null };
+                for (var k = 0; k < len; k++) puzzleState.slots.push(null);
+
+                var imgCard = document.getElementById('puzzleImageCard');
+                imgCard.classList.remove('anim-win');
+                imgCard.innerHTML = getWordVisual(target);
+                imgCard.onclick = function () { playPopSound(); speakDutch(target.word); };
+                document.getElementById('puzzleSpeakBtn').onclick = function () { speakDutch(target.word); };
+
+                var slotsEl = document.getElementById('puzzleSlots');
+                slotsEl.innerHTML = '';
+                for (var i = 0; i < len; i++) {
+                    var slot = document.createElement('div');
+                    slot.className = 'wood-slot ' + sz;
+                    slot.dataset.index = String(i);
+                    slotsEl.appendChild(slot);
+                }
+
+                var chars = target.word.split('').map(function (ch, idx) {
+                    return { id: 'pt_' + idx, ch: ch, color: TILE_COLORS[idx % TILE_COLORS.length] };
+                });
+                chars = shuffle(chars);
+                if (chars.map(function (c) { return c.ch; }).join('') === target.word) {
+                    chars.push(chars.shift());
+                }
+
+                var lettersEl = document.getElementById('puzzleLetters');
+                lettersEl.innerHTML = '';
+                chars.forEach(function (item) {
+                    var tile = document.createElement('button');
+                    tile.id = item.id;
+                    tile.type = 'button';
+                    tile.className = 'letter-tile ' + sz + ' anim-pop';
+                    tile.style.background = item.color;
+                    tile.textContent = item.ch;
+                    tile.dataset.char = item.ch;
+
+                    tile.onclick = function () {
+                        if (isBusy || tile.dataset.placed === 'true') return;
+                        var nextIdx = puzzleState.slots.indexOf(null);
+                        if (nextIdx === -1) return;
+
+                        if (tile.dataset.char === puzzleState.target.word[nextIdx]) {
+                            playPopSound();
+                            puzzleState.slots[nextIdx] = tile.dataset.char;
+                            tile.dataset.placed = 'true';
+                            tile.classList.remove('anim-pop');
+                            tile.style.width = '100%';
+                            tile.style.height = '100%';
+                            var slot = slotsEl.querySelector('[data-index="' + nextIdx + '"]');
+                            if (slot) {
+                                slot.classList.add('filled');
+                                slot.innerHTML = '';
+                                slot.appendChild(tile);
+                            }
+                            if (puzzleState.slots.indexOf(null) === -1) {
+                                imgCard.classList.add('anim-win');
+                                completeRound(puzzleState.target, 'puzzleNextWrap');
+                            }
+                        } else {
+                            playWrongSound();
+                            tile.classList.remove('anim-shake');
+                            void tile.offsetWidth;
+                            tile.classList.add('anim-shake');
+                        }
+                    };
+
+                    lettersEl.appendChild(tile);
+                });
+
+                window.setTimeout(function () { speakDutch(target.word); }, 250);
+            }
+
+            // ------------------------------------------------------------
+            // 7. SPEL 2: KIES HET PLAATJE
+            // ------------------------------------------------------------
+            function setupPictureRound(target) {
+                var wordEl = document.getElementById('pictureWord');
+                wordEl.innerHTML = target.word.split('').map(function (ch, i) {
+                    return '<span style="color:' + TEXT_COLORS[i % TEXT_COLORS.length] + ';text-shadow:0 3px 0 #ffffff, 0 6px 0 rgba(0,0,0,0.18);">' + ch + '</span>';
+                }).join('');
+
+                document.getElementById('pictureSpeakBtn').onclick = function () { speakDutch(target.word); };
+
+                var pool = getActiveWords().filter(function (w) { return w.word !== target.word; });
+                var others = shuffle(pool).slice(0, 2);
+                var choices = shuffle([target, others[0], others[1]]);
+
+                var container = document.getElementById('pictureChoices');
+                container.innerHTML = '';
+                choices.forEach(function (choice) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'choice-card anim-pop';
+                    btn.innerHTML = getWordVisual(choice);
+                    btn.onclick = function () {
+                        if (isBusy) return;
+                        if (choice.word === target.word) {
+                            btn.classList.add('correct', 'anim-win');
+                            completeRound(target, 'pictureNextWrap');
+                        } else {
+                            playWrongSound();
+                            btn.classList.remove('anim-shake');
+                            void btn.offsetWidth;
+                            btn.classList.add('anim-shake');
+                        }
+                    };
+                    container.appendChild(btn);
+                });
+
+                window.setTimeout(function () { speakDutch(target.word); }, 250);
+            }
+
+            // ------------------------------------------------------------
+            // 8. SPEL 3: LETTERBELLEN
+            // ------------------------------------------------------------
+            function setupBubblesRound(target) {
+                var len = target.word.length;
+                var sz = getSizeClass(len);
+                var filled = [];
+                for (var k = 0; k < len; k++) filled.push(false);
+
+                var imgCard = document.getElementById('bubblesImageCard');
+                imgCard.innerHTML = getWordVisual(target);
+                imgCard.onclick = function () { playPopSound(); speakDutch(target.word); };
+                document.getElementById('bubblesSpeakBtn').onclick = function () { speakDutch(target.word); };
+
+                var slotsEl = document.getElementById('bubblesSlots');
+                slotsEl.innerHTML = '';
+                target.word.split('').forEach(function (ch, idx) {
+                    var slot = document.createElement('div');
+                    slot.className = 'dotted-slot ' + sz;
+                    slot.dataset.idx = String(idx);
+                    slot.innerHTML = '<span class="letter-outline">' + ch + '</span>';
+                    slotsEl.appendChild(slot);
+                });
+
+                var needed = target.word.split('');
+                var distractors = shuffle(EXTRA_LETTERS.filter(function (l) {
+                    return needed.indexOf(l) === -1;
+                })).slice(0, 2);
+                var allLetters = shuffle(needed.concat(distractors));
+
+                var arena = document.getElementById('bubblesArena');
+                arena.innerHTML = '';
+                allLetters.forEach(function (ch, i) {
+                    var bubble = document.createElement('button');
+                    bubble.type = 'button';
+                    bubble.className = 'soap-bubble anim-bubble';
+                    bubble.style.color = TEXT_COLORS[i % TEXT_COLORS.length];
+                    bubble.style.animationDelay = (i * 0.25) + 's';
+                    bubble.textContent = ch;
+
+                    bubble.onclick = function () {
+                        if (isBusy || bubble.classList.contains('popped')) return;
+                        var matchIdx = -1;
+                        for (var m = 0; m < target.word.length; m++) {
+                            if (target.word[m] === ch && !filled[m]) {
+                                matchIdx = m;
+                                break;
+                            }
+                        }
+                        if (matchIdx !== -1) {
+                            playPopSound();
+                            bubble.classList.add('popped');
+                            filled[matchIdx] = true;
+                            var slot = slotsEl.querySelector('[data-idx="' + matchIdx + '"]');
+                            if (slot) {
+                                slot.classList.add('done', 'anim-pop');
+                                slot.innerHTML = '<span style="color:' + TEXT_COLORS[matchIdx % TEXT_COLORS.length] + ';">' + ch + '</span>';
+                            }
+                            if (filled.indexOf(false) === -1) {
+                                completeRound(target, 'bubblesNextWrap');
+                            }
+                        } else {
+                            playWrongSound();
+                            bubble.classList.remove('anim-shake');
+                            void bubble.offsetWidth;
+                            bubble.classList.add('anim-shake');
+                        }
+                    };
+                    arena.appendChild(bubble);
+                });
+
+                window.setTimeout(function () { speakDutch(target.word); }, 250);
+            }
+
+            // ------------------------------------------------------------
+            // 9. EIGEN FOTO'S & HOME-ICONEN
+            // ------------------------------------------------------------
+            function updateHomeIcons() {
+                document.getElementById('homeIconPuzzle').innerHTML = getWordVisual(getWordByName(includeFamilyNames ? 'LOUISE' : 'KAT'));
+                document.getElementById('homeIconPicture').innerHTML = getWordVisual(getWordByName('VIS'));
+                document.getElementById('homeIconBubbles').innerHTML = getWordVisual(getWordByName(includeFamilyNames ? 'JULES' : 'ZON'));
+            }
+
+            function updatePhotoPreviews() {
+                document.getElementById('previewLouise').innerHTML = getWordVisual(getWordByName('LOUISE'));
+                document.getElementById('previewJules').innerHTML = getWordVisual(getWordByName('JULES'));
+            }
+
+            function handlePhotoUpload(inputEl, wordKey) {
+                try {
+                    var file = inputEl.files && inputEl.files[0];
+                    if (!file || typeof FileReader === 'undefined') return;
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        var dataUrl = e.target && e.target.result;
+                        if (!dataUrl) return;
+                        CUSTOM_PHOTOS[wordKey] = dataUrl;
+                        safeSetStorage('louju_photo_' + wordKey, dataUrl);
+                        playPopSound();
+                        updatePhotoPreviews();
+                        updateHomeIcons();
+                    };
+                    reader.readAsDataURL(file);
+                } catch (e) { /* negeer */ }
+            }
+
+            // ------------------------------------------------------------
+            // 10. INITIALISATIE
+            // ------------------------------------------------------------
+            function initApp() {
+                updateHomeIcons();
+
+                var startButtons = document.querySelectorAll('[data-start]');
+                for (var i = 0; i < startButtons.length; i++) {
+                    startButtons[i].addEventListener('click', function () {
+                        startGame(this.getAttribute('data-start'));
+                    });
+                }
+
+                var btnToggleNames = document.getElementById('btnToggleNames');
+                btnToggleNames.addEventListener('click', function () {
+                    playPopSound();
+                    includeFamilyNames = !includeFamilyNames;
+                    btnToggleNames.classList.toggle('active', includeFamilyNames);
+                    btnToggleNames.setAttribute('aria-pressed', includeFamilyNames ? 'true' : 'false');
+                    updateHomeIcons();
+                });
+
+                document.getElementById('btnHome').addEventListener('click', function () {
+                    playPopSound();
+                    showView('home');
+                });
+
+                document.getElementById('btnSound').addEventListener('click', function () {
+                    soundEnabled = !soundEnabled;
+                    document.getElementById('iconSoundOn').classList.toggle('hidden', !soundEnabled);
+                    document.getElementById('iconSoundOff').classList.toggle('hidden', soundEnabled);
+                    if (soundEnabled) playPopSound();
+                });
+
+                document.getElementById('btnPlayAgain').addEventListener('click', function () {
+                    startGame(currentGame);
+                });
+
+                document.getElementById('btnRewardHome').addEventListener('click', function () {
+                    playPopSound();
+                    showView('home');
+                });
+
+                document.getElementById('btnOpenPhotos').addEventListener('click', function () {
+                    playPopSound();
+                    updatePhotoPreviews();
+                    document.getElementById('viewPhotosModal').classList.remove('hidden');
+                });
+
+                document.getElementById('btnClosePhotos').addEventListener('click', function () {
+                    playPopSound();
+                    document.getElementById('viewPhotosModal').classList.add('hidden');
+                    updateHomeIcons();
+                });
+
+                document.getElementById('btnResetPhotos').addEventListener('click', function () {
+                    playPopSound();
+                    CUSTOM_PHOTOS.LOUISE = null;
+                    CUSTOM_PHOTOS.JULES = null;
+                    safeRemoveStorage('louju_photo_LOUISE');
+                    safeRemoveStorage('louju_photo_JULES');
+                    updatePhotoPreviews();
+                    updateHomeIcons();
+                });
+
+                document.getElementById('uploadLouise').addEventListener('change', function () {
+                    handlePhotoUpload(this, 'LOUISE');
+                });
+                document.getElementById('uploadJules').addEventListener('change', function () {
+                    handlePhotoUpload(this, 'JULES');
+                });
+
+                showView('home');
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
